@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CheckWeatherDto } from './dto/check-weather.dto';
 import { WeatherService } from './weather.service';
@@ -17,5 +17,10 @@ export class WeatherController {
   @Get('history')
   history(@Query() query: HistoryQueryDto) {
     return this.weatherService.getHistory(query.city, query.limit);
+  }
+
+  @Get('stats/:city')
+  stats(@Param('city') city: string) {
+    return this.weatherService.getStats(city);
   }
 }

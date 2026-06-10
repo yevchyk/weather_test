@@ -22,6 +22,15 @@ interface CurrentWeather {
   weather_code: number;
 }
 
+interface StatsAggregation {
+  _id: string;
+  checksCount: number;
+  averageTemperature: number;
+  minTemperature: number;
+  maxTemperature: number;
+  averageWindSpeed: number;
+}
+
 @Injectable()
 export class WeatherService {
   constructor(
@@ -93,5 +102,35 @@ export class WeatherService {
       weatherCode: doc.weatherCode,
       checkedAt: doc.checkedAt,
     }));
+  }
+
+  async getStats(city: string) {
+    const result = await this.weatherCheckModel.aggregate<StatsAggregation>([
+      { $match: { city } },
+      {
+        $group: {
+          _id: '$city',
+          checksCount: { $sum: 1 },
+          averageTemperature: { $avg: '$temperature' },
+          minTemperature: { $min: '$temperature' },
+          maxTemperature: { $max: '$temperature' },
+          averageWindSpeed: { $avg: '$windSpeed' },
+        },
+      },
+    ]);
+
+    if (result.length === 0) {
+      throw new NotFoundException(`No weather checks found for city "${city}"`);
+    }
+
+    const stats = result[0];
+    return {
+      city: stats._id,
+      checksCount: stats.checksCount,
+      averageTemperature: Number(stats.averageTemperature.toFixed(1)),
+      minTemperature: stats.minTemperature,
+      maxTemperature: stats.maxTemperature,
+      averageWindSpeed: Number(stats.averageWindSpeed.toFixed(1)),
+    };
   }
 }
