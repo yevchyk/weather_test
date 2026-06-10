@@ -1,11 +1,26 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-
 import {
   WeatherCheck,
   WeatherCheckDocument,
 } from './schemas/weather-check.schema';
+
+const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+
+interface GeoResult {
+  name: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+}
+
+interface CurrentWeather {
+  temperature_2m: number;
+  wind_speed_10m: number;
+  weather_code: number;
+}
 
 @Injectable()
 export class WeatherService {
@@ -13,4 +28,51 @@ export class WeatherService {
     @InjectModel(WeatherCheck.name)
     private readonly weatherCheckModel: Model<WeatherCheckDocument>,
   ) {}
+
+  async checkWeather(city: string) {
+    const geo = await this.geocode(city);
+    if (!geo) {
+      throw new NotFoundException(`City "${city}" not found`);
+    }
+
+    const weather = await this.getCurrentWeather(geo.latitude, geo.longitude);
+
+    const created = await this.weatherCheckModel.create({
+      city: geo.name,
+      country: geo.country,
+      latitude: geo.latitude,
+      longitude: geo.longitude,
+      temperature: weather.temperature_2m,
+      windSpeed: weather.wind_speed_10m,
+      weatherCode: weather.weather_code,
+    });
+
+    return {
+      city: created.city,
+      country: created.country,
+      latitude: created.latitude,
+      longitude: created.longitude,
+      temperature: created.temperature,
+      windSpeed: created.windSpeed,
+      weatherCode: created.weatherCode,
+      checkedAt: created.checkedAt,
+    };
+  }
+
+  async geocode(city: string): Promise<GeoResult | null> {
+    const url = `${GEOCODING_URL}?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
+    const res = await fetch(url);
+    const data = (await res.json()) as { results?: GeoResult[] };
+    return data.results?.[0] ?? null;
+  }
+
+  async getCurrentWeather(
+    latitude: number,
+    longitude: number,
+  ): Promise<CurrentWeather> {
+    const url = `${FORECAST_URL}?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,wind_speed_10m,weather_code`;
+    const res = await fetch(url);
+    const data = (await res.json()) as { current: CurrentWeather };
+    return data.current;
+  }
 }
