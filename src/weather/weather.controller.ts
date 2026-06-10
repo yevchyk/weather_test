@@ -1,7 +1,8 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CheckWeatherDto } from './dto/check-weather.dto';
 import { WeatherService } from './weather.service';
+import { HistoryQueryDto } from './dto/history-query.dto';
 
 @ApiTags('weather')
 @Controller('weather')
@@ -11,5 +12,10 @@ export class WeatherController {
   @Post('check')
   check(@Body() dto: CheckWeatherDto) {
     return this.weatherService.checkWeather(dto.city);
+  }
+
+  @Get('history')
+  history(@Query() query: HistoryQueryDto) {
+    return this.weatherService.getHistory(query.city, query.limit);
   }
 }

@@ -75,4 +75,23 @@ export class WeatherService {
     const data = (await res.json()) as { current: CurrentWeather };
     return data.current;
   }
+
+  async getHistory(city?: string, limit = 10) {
+    const filter = city ? { city } : {};
+    const docs = await this.weatherCheckModel
+      .find(filter)
+      .sort({ checkedAt: -1 })
+      .limit(limit)
+      .exec();
+
+    return docs.map((doc) => ({
+      id: String(doc._id),
+      city: doc.city,
+      country: doc.country,
+      temperature: doc.temperature,
+      windSpeed: doc.windSpeed,
+      weatherCode: doc.weatherCode,
+      checkedAt: doc.checkedAt,
+    }));
+  }
 }
