@@ -5,6 +5,7 @@ import {
   WeatherCheck,
   WeatherCheckDocument,
 } from './schemas/weather-check.schema';
+import fetchJson from '../helpers/jsonFetch';
 
 const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
@@ -70,8 +71,7 @@ export class WeatherService {
 
   async geocode(city: string): Promise<GeoResult | null> {
     const url = `${GEOCODING_URL}?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
-    const res = await fetch(url);
-    const data = (await res.json()) as { results?: GeoResult[] };
+    const data = await fetchJson<{ results?: GeoResult[] }>(url);
     return data.results?.[0] ?? null;
   }
 
@@ -80,8 +80,7 @@ export class WeatherService {
     longitude: number,
   ): Promise<CurrentWeather> {
     const url = `${FORECAST_URL}?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,wind_speed_10m,weather_code`;
-    const res = await fetch(url);
-    const data = (await res.json()) as { current: CurrentWeather };
+    const data = await fetchJson<{ current: CurrentWeather }>(url);
     return data.current;
   }
 
